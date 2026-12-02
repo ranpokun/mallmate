@@ -1,0 +1,473 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#B3CBE7"><title>MallMate Smart Mall App</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+/* Layout: one phone-sized app. Full screen on phones, framed phone on desktop.
+   Palette follows the MallMate brochure: pale blue ground, ink text, blue route, pink destination, green start. */
+:root{
+  --bg:#E4EAF1; --ink:#1E1E1C; --ink2:#59646E; --line:#DCE5EE; --card:#fff;
+  --blue:#2E6BDB; --pink:#D5165B; --green:#68A637;
+  --free:#4DAF5A; --taken:#E0483E; --amber:#F2A516; --amber-l:#FFF3D6;
+  --shadow:0 6px 18px rgba(40,70,110,.14);
+  --font:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font-family:inherit;color:inherit}
+.hint{display:none}
+.app{position:relative;display:flex;flex-direction:column;width:100%;height:100%;overflow:hidden;background:linear-gradient(172deg,#B3CBE7 0%,#D6EBF8 38%,#F5FAFE 100%)}
+.status{display:none;height:34px;justify-content:space-between;align-items:center;padding:0 26px;font-size:13px;font-weight:600;flex:none}
+@media (min-width:640px){
+  body{display:flex;flex-direction:column;align-items:center}
+  .hint{display:block;font-size:13px;color:var(--ink2);padding:10px 12px;text-align:center;flex:none}
+  .app{width:390px;height:min(844px,calc(100% - 52px));border:10px solid #14181C;border-radius:44px;box-shadow:0 20px 50px rgba(16,26,31,.28);flex:none}
+  .status{display:flex}
+}
+.screen{display:none;flex:1;min-height:0;flex-direction:column}
+.screen.on{display:flex}
+.pad{padding:12px 18px 0;flex:1;min-height:0;overflow-y:auto;scrollbar-width:none}
+.pad::-webkit-scrollbar{display:none}
+h1{font-size:22px;line-height:1.2;letter-spacing:-.02em;font-weight:800}
+.sub{font-size:13px;color:var(--ink2)}
+.card{background:var(--card);border-radius:18px;box-shadow:var(--shadow)}
+.brand{display:flex;align-items:flex-end;gap:8px;margin-bottom:12px}
+.brand b{font-size:30px;letter-spacing:-.04em;font-weight:800;line-height:1}
+.brand b sup{font-size:11px;font-weight:600;vertical-align:top;position:relative;top:2px;margin-left:1px}
+.brand span{font-size:13px;color:var(--ink2);padding-bottom:2px}
+.brand .reset{margin-left:auto;border:0;background:none;font-size:12px;color:var(--ink2);padding:4px 0 2px;cursor:pointer;text-decoration:underline}
+.rowbtn{display:flex;align-items:center;gap:10px;width:100%;border:0;text-align:left;cursor:pointer;font-size:14px;font-weight:700}
+.mall{padding:11px 14px}
+.mall small{font-weight:500;color:var(--ink2);margin-left:auto;font-size:12.5px}
+.search{padding:12px 14px;font-weight:500;color:var(--ink2);margin-top:10px}
+.stops{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.stop{display:flex;align-items:center;gap:12px;padding:9px 8px 9px 14px}
+.stop .n{width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;font-size:13px;font-weight:700;display:grid;place-items:center;flex:none}
+.stop b{font-size:14.5px;display:block}
+.stop span{font-size:12px;color:var(--ink2)}
+.stop .x{margin-left:auto;width:36px;height:36px;border:0;background:none;color:var(--ink2);font-size:20px;cursor:pointer;border-radius:50%}
+.empty{padding:16px;text-align:center;font-size:13px;color:var(--ink2)}
+.cmp{padding:14px;margin-top:12px}
+.cmp h3{font-size:13px;color:var(--ink2);font-weight:600;margin-bottom:10px}
+.opt{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;margin-bottom:8px;border:1.5px solid var(--line);background:#fff;width:100%;text-align:left;cursor:pointer}
+.opt:last-child{margin-bottom:0}
+.opt.sel{border-color:var(--blue);background:#EEF4FF}
+.opt .t{margin-left:auto;text-align:right}
+.opt .t b{font-size:18px}
+.opt .t span{display:block;font-size:11px;color:var(--ink2)}
+.opt .name{font-size:14px;font-weight:700}
+.opt .name span{display:block;font-size:12px;font-weight:500;color:var(--ink2)}
+.opt .name .tag{display:inline;font-size:10.5px;font-weight:700;background:var(--blue);color:#fff;border-radius:6px;padding:2px 7px;margin-left:6px;vertical-align:1px}
+.cta{margin:10px 18px 14px;background:var(--ink);color:#fff;border:0;border-radius:16px;padding:16px;font:700 16px var(--font);cursor:pointer;display:block;width:calc(100% - 36px);box-shadow:var(--shadow);flex:none}
+.cta:disabled{opacity:.45;cursor:default}
+.cta.alt{background:#fff;color:var(--ink)}
+.nav{height:66px;border-top:1px solid rgba(30,30,28,.08);background:rgba(255,255,255,.92);display:flex;flex:none}
+.nav button{flex:1;border:0;background:none;font:600 11px var(--font);color:var(--ink2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer}
+.nav button.on{color:var(--ink)}
+.nav button.on svg{stroke:var(--blue)}
+.nav svg{width:22px;height:22px}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:#fff;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:#7BE08C}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 6px;margin:0 -2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{background:#fff;border:0;border-radius:999px;padding:8px 13px;font:600 12.5px var(--font);white-space:nowrap;box-shadow:0 2px 8px rgba(40,70,110,.1);cursor:pointer}
+.chip.on{background:var(--ink);color:#fff}
+.chip i{font-style:normal;color:#2C8A3A;margin-left:4px;font-weight:700}
+.chip.on i{color:#8FE59B}
+.crowd{display:flex;align-items:center;gap:8px;font-size:12.5px;margin-top:6px;padding:8px 12px;background:var(--amber-l);border-radius:12px;font-weight:600}
+.crowd .d{width:9px;height:9px;border-radius:50%;background:var(--amber);flex:none}
+.crowd span:last-child{margin-left:auto;font-weight:500;color:var(--ink2);text-align:right}
+.mapbox{padding:6px;margin-top:10px}
+.mapbox svg{display:block;width:100%;height:auto;touch-action:manipulation}
+.legend{display:flex;gap:12px;font-size:12px;color:var(--ink2);align-items:center;margin-top:10px;flex-wrap:wrap}
+.legend s{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px;text-decoration:none}
+.rec{display:flex;gap:12px;align-items:center;padding:12px 14px;margin-top:10px}
+.rec .big{font-size:20px;font-weight:800;letter-spacing:-.01em}
+.rec .sub{display:block}
+.rec .link{margin-left:auto;border:0;background:none;color:var(--blue);font:700 12.5px var(--font);cursor:pointer;text-align:right}
+.eta{padding:12px 14px;display:flex;align-items:center;gap:12px;margin-top:10px}
+.eta .arrow{width:42px;height:42px;border-radius:12px;background:var(--blue);display:grid;place-items:center;flex:none}
+.eta b{font-size:20px;letter-spacing:-.01em}
+.eta span{font-size:12.5px;color:var(--ink2);display:block;line-height:1.35}
+.eta .stepper{margin-left:auto;display:flex;gap:6px;flex:none}
+.eta .stepper button{width:34px;height:34px;border-radius:50%;border:0;background:#EEF4FF;color:var(--blue);font-size:18px;font-weight:700;cursor:pointer}
+.eta .stepper button:disabled{opacity:.35}
+.walk{display:flex;gap:8px;margin-top:10px}
+.walk button{flex:1;border:0;border-radius:14px;padding:11px;font:700 13.5px var(--font);cursor:pointer;background:var(--blue);color:#fff}
+.walk button.ghost{background:#fff;color:var(--ink);box-shadow:0 2px 8px rgba(40,70,110,.1);flex:none;padding:11px 14px}
+.walk button:disabled{opacity:.6;cursor:default}
+.short{display:flex;gap:8px;margin-top:10px}
+.short button{flex:1;background:#fff;border:2px solid transparent;border-radius:14px;padding:8px 2px;text-align:center;font:700 11.5px var(--font);box-shadow:0 2px 8px rgba(40,70,110,.1);cursor:pointer}
+.short button.on{border-color:var(--blue);background:#EEF4FF}
+.short svg{display:block;margin:0 auto 4px}
+.toggle{display:flex;align-items:center;gap:10px;margin:10px 0 6px;font-size:13px;font-weight:600;padding:0 2px}
+.toggle small{color:var(--ink2);font-weight:500;font-size:12px;margin-left:2px}
+.sw{margin-left:auto;width:42px;height:25px;border-radius:999px;background:#C5D0DC;position:relative;border:0;cursor:pointer;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:19px;height:19px;border-radius:50%;background:#fff;transition:.15s}
+.sw.on{background:var(--blue)}
+.sw.on::after{left:20px}
+.carcard{background:var(--ink);color:#fff;border-radius:20px;padding:18px;box-shadow:var(--shadow)}
+.carcard .lbl{font-size:12px;opacity:.7}
+.carcard .loc{font-size:25px;font-weight:800;margin:2px 0 10px;letter-spacing:-.02em}
+.carcard .row{display:flex;gap:8px;flex-wrap:wrap}
+.pill{background:rgba(255,255,255,.14);border-radius:10px;padding:6px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.fee{padding:16px;margin-top:10px}
+.fee .t{display:flex;justify-content:space-between;align-items:flex-end}
+.fee .dur{font-size:13px;color:var(--ink2)}
+.fee .dur b{display:block;font-size:24px;color:var(--ink);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.fee .amt{font-size:30px;font-weight:800;color:var(--ink);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:99px;background:var(--line);margin-top:14px;overflow:hidden}
+.bar div{height:100%;background:linear-gradient(90deg,var(--blue),var(--amber));transition:width .4s}
+.tiers{display:flex;justify-content:space-between;font-size:11px;color:var(--ink2);margin-top:6px}
+.warn{display:flex;gap:10px;align-items:flex-start;background:var(--amber-l);border:1px solid #F4D98C;border-radius:14px;padding:12px 14px;margin-top:10px;font-size:13px;line-height:1.4}
+.warn b{display:block;font-size:13.5px}
+.warn.ok{background:#EAF2FF;border-color:#C9DBF8}
+.warn.paid{background:#E8F6EA;border-color:#BFE2C4}
+.auto{display:flex;align-items:center;gap:10px;padding:11px 14px;margin-top:10px;font-size:13.5px;font-weight:700}
+.auto small{display:block;font-weight:500;color:var(--ink2);font-size:12px}
+.auto em{font-style:normal;font-weight:800;color:#D6246E;border:1.5px solid #D6246E;border-radius:6px;padding:0 5px;font-size:10.5px;margin-left:4px}
+.demo{display:flex;align-items:center;gap:8px;margin:12px 0 8px;font-size:12px;color:var(--ink2)}
+.demo button{border:1px solid #B9C7D6;background:rgba(255,255,255,.7);border-radius:999px;padding:6px 11px;font:600 12px var(--font);cursor:pointer}
+.btnrow{padding:0 18px 14px;display:flex;flex-direction:column;gap:10px;flex:none}
+.btnrow .cta{margin:0;width:100%}
+.none{padding:26px 20px;text-align:center;margin-top:10px}
+.none b{display:block;font-size:17px;margin-bottom:6px}
+.none p{font-size:13.5px;color:var(--ink2);line-height:1.45}
+.scrim{position:absolute;inset:0;background:rgba(20,30,40,.4);display:none;align-items:flex-end;z-index:20}
+.scrim.on{display:flex}
+.sheet{background:#fff;border-radius:24px 24px 0 0;width:100%;max-height:82%;display:flex;flex-direction:column;padding:8px 18px 18px}
+.sheet .grab{width:40px;height:4px;border-radius:9px;background:#C9D3DD;margin:2px auto 12px;flex:none}
+.sheet h2{font-size:18px;letter-spacing:-.01em;margin-bottom:10px}
+.sheet input{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;font:500 15px var(--font);margin-bottom:8px;outline:none;background:#fff;color:var(--ink)}
+.sheet input:focus{border-color:var(--blue)}
+.list{overflow-y:auto;min-height:0;flex:1}
+.item{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;text-align:left;padding:11px 2px;border-bottom:1px solid #EEF2F6;font-size:14.5px;font-weight:600;cursor:pointer}
+.item small{display:block;font-weight:500;color:var(--ink2);font-size:12px}
+.item .r{margin-left:auto;font-size:12px;color:var(--ink2);font-weight:600}
+.item:disabled{opacity:.5;cursor:default}
+.item .plus{margin-left:auto;color:var(--blue);font-weight:800;font-size:20px}
+.receipt{background:#F4F8FC;border-radius:14px;padding:12px 14px;margin:10px 0;font-size:13.5px}
+.receipt div{display:flex;justify-content:space-between;padding:4px 0}
+.receipt div span:first-child{color:var(--ink2)}
+.tick{width:64px;height:64px;border-radius:50%;background:#E8F6EA;display:grid;place-items:center;margin:4px auto 10px}
+.center{text-align:center}
+.toast{position:absolute;left:50%;top:48px;transform:translate(-50%,-10px);background:var(--ink);color:#fff;border-radius:14px;padding:11px 16px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:30;max-width:88%;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@keyframes draw{from{stroke-dashoffset:var(--L)}to{stroke-dashoffset:0}}
+.route{stroke-dasharray:var(--L);animation:draw .9s ease-out forwards}
+@media (prefers-reduced-motion:reduce){.route{animation:none;stroke-dasharray:none}.bar div,.sw::after{transition:none}}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+</style>
+</head><body>
+<p class="hint">MallMate™ working prototype for Sunway Pyramid. Shop positions, floor layout and bay counts are illustrative sample data. On a phone this fills the whole screen.</p>
+<div class="app" id="app">
+  <div class="status"><span>9:41</span><span>5G ▪ 86%</span></div>
+
+  <section class="screen on" id="s1"></section>
+  <section class="screen" id="s2"></section>
+  <section class="screen" id="s3"></section>
+  <section class="screen" id="s4"></section>
+
+  <nav class="nav" aria-label="Main">
+    <button data-go="1" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16M4 12h10M4 19h7"/></svg>Plan</button>
+    <button data-go="2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M9 17V7h4a3 3 0 0 1 0 6H9"/></svg>Parking</button>
+    <button data-go="3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-8-8 18-2-8z"/></svg>Navigate</button>
+    <button data-go="4"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16l1.5-6h11L19 16M4 16h16v3H4zM7 19v2M17 19v2"/></svg>My Car</button>
+  </nav>
+
+  <div class="scrim" id="scrim"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+  <div class="toast" id="toast" role="status"></div>
+</div>
+
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const NS='http://www.w3.org/2000/svg';
+function mk(svg){return (t,a,txt,parent)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;(parent||svg).appendChild(e);return e}}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- sample data ---------- */
+const LEVELS={LG2:'Lower Ground 2',LG1:'Lower Ground 1',GF:'Ground Floor',FF:'First Floor'};
+const SLOTS={TL:{x:12,y:10,w:120,h:82},TR1:{x:204,y:10,w:124,h:44},TR2:{x:204,y:60,w:124,h:32},BL:{x:12,y:158,w:120,h:84},BR:{x:204,y:158,w:124,h:84}};
+const PATH={TL:[[72,125],[72,92]],BL:[[72,125],[72,158]],BR:[[266,125],[266,158]],TR1:[[168,125],[168,32],[204,32]],TR2:[[168,125],[168,76],[204,76]]};
+const SHOPS=[
+ {id:'ice',name:'Ice Skating Rink',cat:'Attraction',lvl:'LG2',slot:'TL'},{id:'daiso',name:'Daiso',cat:'Household',lvl:'LG2',slot:'TR1'},
+ {id:'guard',name:'Guardian',cat:'Health & beauty',lvl:'LG2',slot:'TR2'},{id:'sbux',name:'Starbucks',cat:'Café',lvl:'LG2',slot:'BL'},{id:'hdl',name:'Haidilao Hot Pot',cat:'Restaurant',lvl:'LG2',slot:'BR'},
+ {id:'jg',name:'Jaya Grocer',cat:'Supermarket',lvl:'LG1',slot:'TL'},{id:'mrdiy',name:'MR.DIY',cat:'Household',lvl:'LG1',slot:'TR1'},
+ {id:'pop',name:'Popular Bookstore',cat:'Books & stationery',lvl:'LG1',slot:'TR2'},{id:'mini',name:'Miniso',cat:'Lifestyle',lvl:'LG1',slot:'BL'},{id:'dtf',name:'Din Tai Fung',cat:'Restaurant',lvl:'LG1',slot:'BR'},
+ {id:'muji',name:'MUJI',cat:'Lifestyle',lvl:'GF',slot:'TL'},{id:'lego',name:'LEGO Store',cat:'Toys',lvl:'GF',slot:'TR1'},
+ {id:'wat',name:'Watsons',cat:'Health & beauty',lvl:'GF',slot:'TR2'},{id:'seph',name:'Sephora',cat:'Beauty',lvl:'GF',slot:'BL'},{id:'uni',name:'Uniqlo',cat:'Fashion',lvl:'GF',slot:'BR'},
+ {id:'tgv',name:'TGV Cinemas',cat:'Entertainment',lvl:'FF',slot:'TL'},{id:'tea',name:'Tealive',cat:'Drinks',lvl:'FF',slot:'TR1'},
+ {id:'pizza',name:'Pizza Hut',cat:'Restaurant',lvl:'FF',slot:'TR2'},{id:'zara',name:'Zara',cat:'Fashion',lvl:'FF',slot:'BL'},{id:'hm',name:'H&M',cat:'Fashion',lvl:'FF',slot:'BR'}
+];
+const shopById=id=>SHOPS.find(s=>s.id===id);
+const FAC={wc:{name:'Toilets',tag:'WC',y:24},baby:{name:'Baby room',tag:'Baby',y:52},surau:{name:'Surau',tag:'Surau',y:198},atm:{name:'ATM',tag:'ATM',y:224}};
+const ZONES=[
+ {id:'B1',name:'B1 Blue Zone',lobby:'Escalator Lobby',d:{LG2:100,LG1:70,GF:140,FF:170}},
+ {id:'CP2',name:'CP2 Blue Zone',lobby:'Lift Lobby',d:{LG2:250,LG1:280,GF:270,FF:310}},
+ {id:'CP3',name:'CP3 Orange Zone',lobby:'Escalator Lobby',d:{LG2:190,LG1:150,GF:200,FF:240}}
+];
+const FLOORS=['B1','GF','CP2','CP3'];
+const FREE={B1:12,GF:9,CP2:31,CP3:44};
+const ZNAME={B1:'Blue Zone',GF:'Red Zone',CP2:'Blue Zone',CP3:'Orange Zone'};
+const LOBBY={B1:'Escalator Lobby',GF:'Escalator Lobby',CP2:'Lift Lobby',CP3:'Escalator Lobby'};
+const WALK_M_PER_MIN=57, PX_M=0.6;
+
+/* ---------- state ---------- */
+const fresh=()=>({screen:1,stops:['jg','uni','tgv'],zone:null,floor:'B1',bay:null,parked:null,tgt:0,lvl:'GF',fac:null,lift:false,mode:'shop',walk:null,offset:0,auto:false,paid:null});
+let S=fresh();
+
+/* ---------- helpers ---------- */
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2200)}
+function openSheet(html){$('#sheet').innerHTML='<div class="grab"></div>'+html;$('#scrim').classList.add('on')}
+function closeSheet(){$('#scrim').classList.remove('on')}
+$('#scrim').addEventListener('click',e=>{if(e.target.id==='scrim')closeSheet()});
+const ic=(d,s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="#1E1E1C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const ICONS={wc:'<circle cx="8" cy="5" r="2"/><circle cx="16" cy="5" r="2"/><path d="M8 8v13M16 8v13M5 11h6M13 11h6"/>',surau:'<path d="M12 3a8 8 0 1 0 8 9 6.5 6.5 0 0 1-8-9z"/>',baby:'<circle cx="12" cy="8" r="4"/><path d="M5 21c0-4 3-6 7-6s7 2 7 6"/>',atm:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>'};
+
+/* parking bays: 56 per floor, seeded so every floor always looks the same */
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const BAYW=21,BAYG=2,BAYX0=14;
+function bayGeom(i){const blk=Math.floor(i/28),r=Math.floor((i%28)/14),c=i%14;return{blk,r,c,x:BAYX0+c*(BAYW+BAYG),y:(blk?172:30)+r*46,w:BAYW,h:40}}
+function bayInfo(i){const g=bayGeom(i);const p=Math.max(12,Math.min(16,12+Math.round((g.c-3)/2)));const lane=(g.blk===0&&g.r===1)||(g.blk===1&&g.r===0);
+  return{...g,pillar:String(p),label:`${p}-${String(g.c+1).padStart(2,'0')}`,lane,m:Math.round(40+.45*Math.abs(g.x+10.5-187)+.2*(292-(g.y+20)))}}
+const bayCache={};
+function floorBays(f){
+  if(bayCache[f])return bayCache[f];
+  const r=rng(FLOORS.indexOf(f)*977+13),idx=[...Array(56).keys()];
+  for(let i=55;i>0;i--){const j=Math.floor(r()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}
+  const forced=f==='B1'?20:-1; const free=new Set(idx.slice(0,FREE[f]));
+  if(forced>=0&&!free.has(forced)){const rm=[...free][0];free.delete(rm);free.add(forced)}
+  let rec=-1,best=1e9;
+  free.forEach(i=>{const b=bayInfo(i);const sc=Math.abs(b.c-6)*3+(b.lane?0:6)+(forced===i?-5:0);if(sc<best||(sc===best&&i<rec)){best=sc;rec=i}});
+  return bayCache[f]={free,rec};
+}
+const zoneFloor=id=>id;
+function totalM(z){return S.stops.reduce((a,id)=>a+z.d[shopById(id).lvl],0)}
+const mins=m=>Math.max(1,Math.round(m/WALK_M_PER_MIN));
+function bestZone(){return ZONES.slice().sort((a,b)=>totalM(a)-totalM(b))[0]}
+
+/* parking fee: RM1.00 first hour, RM2.00 for each further hour started */
+function elapsedMin(){const p=S.parked;if(!p)return 0;const end=S.paid?S.paid.at:Date.now();return Math.max(0,Math.floor((end-p.t+S.offset)/60000))}
+function feeFor(e){const h=Math.floor(e/60)+1;return{h,fee:1+2*(h-1),toNext:h*60-e,next:1+2*h}}
+const rm=n=>'RM '+n.toFixed(2);
+const durTxt=e=>{const h=Math.floor(e/60),m=e%60;return (h?h+' hr ':'')+m+' mins'};
+const clock=d=>d.toLocaleTimeString('en-MY',{hour:'numeric',minute:'2-digit',hour12:true}).replace(/\s/g,' ').toLowerCase();
+
+/* ---------- navigation ---------- */
+function go(n){
+  S.screen=n;
+  document.querySelectorAll('.screen').forEach((s,i)=>s.classList.toggle('on',i===n-1));
+  document.querySelectorAll('.nav button').forEach((b,i)=>b.classList.toggle('on',i===n-1));
+  render();
+}
+function render(){[null,r1,r2,r3,r4][S.screen]()}
+
+/* ---------- 1. plan ---------- */
+function r1(){
+  const best=bestZone(); if(!S.zone||!ZONES.find(z=>z.id===S.zone))S.zone=best.id;
+  const has=S.stops.length>0;
+  const opts=ZONES.slice().sort((a,b)=>totalM(a)-totalM(b)).map(z=>{const m=totalM(z);
+    return `<button class="opt ${z.id===S.zone?'sel':''}" data-act="zone" data-id="${z.id}"><div class="name">${z.name}${z.id===best.id?'<span class="tag">Best</span>':''}<span>Near ${z.lobby} · ${FREE[z.id]} free bays</span></div><div class="t"><b>${mins(m)} min</b><span>${m} m</span></div></button>`}).join('');
+  $('#s1').innerHTML=`<div class="pad">
+    <div class="brand"><b>MallMate<sup>™</sup></b><span>Your Smart Mall Assistant</span><button class="reset" data-act="reset">Reset demo</button></div>
+    <button class="card rowbtn mall" data-act="mall"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#D5165B" stroke-width="2.2"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>Sunway Pyramid<small>Change ▾</small></button>
+    <button class="card rowbtn search" data-act="add"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#59646E" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5"/></svg>Add a shop, restaurant or facility</button>
+    <div class="stops">${has?S.stops.map((id,i)=>{const s=shopById(id);return `<div class="card stop"><div class="n">${i+1}</div><div><b>${esc(s.name)}</b><span>${LEVELS[s.lvl]} · ${s.cat}</span></div><button class="x" data-act="rmstop" data-i="${i}" aria-label="Remove ${esc(s.name)}">×</button></div>`}).join(''):'<div class="card empty">No stops yet. Tap “Add a shop” to start your errand.</div>'}</div>
+    ${has?`<div class="card cmp"><h3>Total walking time for your ${S.stops.length} stop${S.stops.length>1?'s':''}</h3>${opts}</div>`:''}
+    <p class="sub" style="margin:12px 2px 10px;font-size:11.5px">Illustrative prototype: shop positions, layout and free-bay counts are sample data, not live Sunway Pyramid data.</p>
+  </div>
+  <button class="cta" data-act="find" ${has?'':'disabled'}>Find Best Parking Zone</button>`;
+}
+function addSheet(q=''){
+  const items=SHOPS.filter(s=>(s.name+' '+s.cat+' '+LEVELS[s.lvl]).toLowerCase().includes(q.toLowerCase()));
+  openSheet(`<h2>Add a stop</h2><input id="q" type="search" placeholder="Search shops, food, facilities" value="${esc(q)}" autocomplete="off"><div class="list">${items.map(s=>{const has=S.stops.includes(s.id);return `<button class="item" data-act="pick" data-id="${s.id}" ${has||S.stops.length>=5?'disabled':''}><div>${esc(s.name)}<small>${LEVELS[s.lvl]} · ${s.cat}</small></div>${has?'<span class="r">Added</span>':'<span class="plus">+</span>'}</button>`}).join('')||'<p class="sub" style="padding:14px 2px">No match. Try another name.</p>'}</div>`);
+  const i=$('#q');i.addEventListener('input',()=>{const p=i.selectionStart;addSheet(i.value);const n=$('#q');n.focus();n.setSelectionRange(p,p)});
+}
+
+/* ---------- 2. parking ---------- */
+function ensureBay(){if(!S.bay||S.bay.floor!==S.floor){S.bay={floor:S.floor,idx:floorBays(S.floor).rec}}}
+function r2(){
+  ensureBay(); const f=S.floor,fb=floorBays(f),sel=S.bay.idx,b=bayInfo(sel),isRec=sel===fb.rec;
+  const free=FREE[f],busy=free<15;
+  $('#s2').innerHTML=`<div class="pad">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h1>Level ${f} · ${ZNAME[f]}</h1><span class="badge"><span class="dot"></span>${isRec?'Auto-Pinned':'Your pick'}</span></div>
+    <p class="sub" style="margin:4px 0 8px">Live free bays on every basement level</p>
+    <div class="chips" role="tablist">${FLOORS.map(x=>`<button class="chip ${x===f?'on':''}" data-act="floor" data-f="${x}" role="tab">${x} <i>${FREE[x]}</i></button>`).join('')}</div>
+    <div class="crowd"><span class="d" style="background:${busy?'var(--amber)':'var(--free)'}"></span><span>${busy?'Mall is busy now':'Plenty of space'}</span><span>${busy?'Expect a slow exit ramp':'Quiet ramp, easy exit'}</span></div>
+    <div class="card mapbox"><svg id="bays" viewBox="0 0 340 300" role="img" aria-label="Parking bay map for ${f}"></svg></div>
+    <div class="legend"><span><s style="background:var(--free)"></s>Empty</span><span><s style="background:var(--taken)"></s>Occupied</span><span><s style="background:var(--pink);border-radius:50%"></s>Your bay</span></div>
+    <div class="card rec"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#1E1E1C" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M9 17V7h4a3 3 0 0 1 0 6H9"/></svg><div><div class="big">Pillar ${b.pillar}</div><span class="sub">Bay ${b.label} · ${b.m} m to ${LOBBY[f]}</span></div>${isRec?'':'<button class="link" data-act="bestbay">Use best bay</button>'}</div>
+    <p class="sub" style="margin:8px 2px 12px">Tap any green bay to choose a different one.</p>
+  </div>
+  <button class="cta" data-act="parked">I’ve parked · Show me the way</button>`;
+  drawBays();
+}
+function pinShape(el,x,y,fill,s){const g=el('g',{transform:`translate(${x},${y}) scale(${s})`});el('path',{d:'M0 0C-9 -12 -10 -16 -10 -20a10 10 0 0 1 20 0c0 4 -1 8 -10 20z',fill,stroke:'#fff','stroke-width':1.6},null,g);el('circle',{cx:0,cy:-20,r:4,fill:'#fff'},null,g)}
+function drawBays(){
+  const svg=$('#bays'),el=mk(svg),f=S.floor,fb=floorBays(f),sel=S.bay.idx;
+  el('rect',{x:0,y:0,width:340,height:300,rx:10,fill:'#EEF3F8'});
+  el('rect',{x:112,y:8,width:150,height:284,rx:8,fill:'#D6E5FB',stroke:'#2E6BDB','stroke-width':1.5,'stroke-dasharray':'5 4'});
+  el('text',{x:187,y:22,'text-anchor':'middle','font-size':10,'font-weight':700,fill:'#2E6BDB'},ZNAME[f].toUpperCase());
+  el('rect',{x:8,y:134,width:324,height:32,fill:'#D3DCE6'});
+  el('text',{x:170,y:154,'text-anchor':'middle','font-size':9,fill:'#6B7B88'},'DRIVE LANE  →');
+  for(let i=0;i<56;i++){const g=bayGeom(i),free=fb.free.has(i);
+    const r=el('rect',{x:g.x,y:g.y,width:g.w,height:g.h,rx:3,fill:free?'#4DAF5A':'#E0483E',opacity:free?1:.92,style:'cursor:pointer'});
+    r.addEventListener('click',()=>{if(!free){toast('That bay is taken');return}S.bay={floor:f,idx:i};r2()});
+  }
+  const sg=bayGeom(sel);el('rect',{x:sg.x-2.5,y:sg.y-2.5,width:sg.w+5,height:45,rx:5,fill:'none',stroke:'#1E1E1C','stroke-width':2,'pointer-events':'none'});
+  const sp=bayInfo(sel).pillar;
+  ['12','13','14','15','16'].forEach((p,i)=>{const x=14+(3+i*2)*(BAYW+BAYG)+(BAYW+BAYG)/2;
+    el('rect',{x:x-12,y:120,width:24,height:12,rx:3,fill:p===sp?'#1E1E1C':'#fff',stroke:'#C4D0DC','pointer-events':'none'});
+    el('text',{x,y:129,'text-anchor':'middle','font-size':8.5,'font-weight':700,fill:p===sp?'#fff':'#59646E','pointer-events':'none'},p)});
+  pinShape(el,sg.x+sg.w/2,sg.y-1,'#D5165B',1);
+  el('circle',{cx:40,cy:150,r:11,fill:'rgba(46,107,219,.22)'});el('circle',{cx:40,cy:150,r:6,fill:'#2E6BDB',stroke:'#fff','stroke-width':2.5});
+  el('rect',{x:112,y:268,width:150,height:20,rx:5,fill:'#1E1E1C'});
+  el('text',{x:187,y:282,'text-anchor':'middle','font-size':9.5,'font-weight':700,fill:'#fff'},LOBBY[f].toUpperCase());
+}
+
+/* ---------- 3. wayfinding ---------- */
+function curShop(){const id=S.stops[Math.min(S.tgt,S.stops.length-1)];return id?shopById(id):shopById('uni')}
+function routeInfo(){
+  const car=S.mode==='car',sh=curShop();
+  let pts,endName,lvl;
+  if(S.fac){const y=FAC[S.fac].y;pts=[[60,125],[168,125],[168,y<125?y+8:y-8]];endName=FAC[S.fac].name;lvl=S.lvl}
+  else{const p=PATH[sh.slot];pts=[[60,125],...p];endName=sh.name;lvl=sh.lvl}
+  if(car&&!S.fac)pts=pts.slice().reverse();
+  let len=0;const cum=[0];for(let i=1;i<pts.length;i++){len+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);cum.push(len)}
+  const m=Math.round(len*PX_M)+(S.lift?18:0);
+  return{pts,cum,len,m,endName,lvl,car,sh}
+}
+function r3(){
+  const ri=routeInfo(),car=ri.car&&!S.fac,fac=!!S.fac;
+  const onLevel=S.lvl===ri.lvl||fac;
+  const title=fac?`Walking to ${FAC[S.fac].name}`:car?'Back to your car':`Walking to ${esc(ri.sh.name)}`;
+  const multi=!fac&&!car&&S.stops.length>1;
+  const t=mins(ri.m);
+  const remaining=S.walk?Math.max(0,Math.round(ri.m*(1-S.walk.p))):ri.m;
+  const line=fac?`Follow the blue line from the lift to the ${FAC[S.fac].name.toLowerCase()} on ${LEVELS[S.lvl]}.`:car?`Walk back to the lift, then ride down to ${S.parked?S.parked.floor+' · Pillar '+S.parked.pillar:'your parking level'}.`:`Take Lift 3 to ${LEVELS[ri.sh.lvl]}, then follow the blue line to ${esc(ri.sh.name)}.`;
+  const last=S.stops.length?S.tgt>=S.stops.length-1:true;
+  const cta=car?'I’m at my car':(fac||!multi||last)?'Done · open My Car':'Next stop · '+esc(shopById(S.stops[S.tgt+1]).name);
+  $('#s3').innerHTML=`<div class="pad">
+    <h1>${title}</h1>
+    <div class="chips" style="margin-top:8px">${Object.keys(LEVELS).map(l=>`<button class="chip ${l===S.lvl?'on':''}" data-act="lvl" data-l="${l}">${l==='LG'?'LG':l}</button>`).join('')}</div>
+    <div class="card mapbox" style="margin-top:2px"><svg id="plan" viewBox="0 0 340 250" role="img" aria-label="Floor plan"></svg></div>
+    <div class="card eta"><div class="arrow"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V8m0 0l-5 5m5-5l5 5"/></svg></div><div style="min-width:0"><b id="etaT">${S.walk&&S.walk.done?'You’ve arrived':remaining+' m · '+t+' min'+(t>1?'s':'')}</b><span>${onLevel?line:'The route is on '+LEVELS[ri.lvl]+'. Tap '+ri.lvl+' to see it.'}</span></div>
+      ${multi?`<div class="stepper"><button data-act="prev" aria-label="Previous stop" ${S.tgt<=0?'disabled':''}>‹</button><button data-act="next" aria-label="Next stop" ${S.tgt>=S.stops.length-1?'disabled':''}>›</button></div>`:''}</div>
+    <div class="walk"><button data-act="walk" id="walkBtn" ${onLevel?'':'disabled'}>${S.walk&&S.walk.run?'Walking…':S.walk&&S.walk.done?'Walk it again':'▶ Start walking'}</button>${fac?'<button class="ghost" data-act="clearfac">Back to shop</button>':''}</div>
+    <div class="short">${Object.entries(FAC).map(([k,v])=>`<button class="${S.fac===k?'on':''}" data-act="fac" data-k="${k}">${ic(ICONS[k])}${v.name}</button>`).join('')}</div>
+    <div class="toggle">${ic('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M12 3v18M9 9l3-3 3 3M9 15l3 3 3-3"/>',18)}Stroller / Lift-Only Route<small>no stairs</small><button class="sw ${S.lift?'on':''}" data-act="lift" aria-label="Stroller or lift-only route" aria-pressed="${S.lift}"></button></div>
+  </div>
+  <button class="cta" data-act="done">${cta}</button>`;
+  drawPlan(ri,onLevel);
+}
+let dotEls=null;
+function drawPlan(ri,onLevel){
+  const svg=$('#plan'),el=mk(svg),L=S.lvl;
+  el('rect',{x:0,y:0,width:340,height:250,rx:10,fill:'#EAF0F7'});
+  el('rect',{x:12,y:100,width:316,height:50,fill:'#fff'});el('rect',{x:140,y:10,width:56,height:232,fill:'#fff'});
+  if(L==='GF'){el('rect',{x:140,y:100,width:56,height:50,fill:'#FFF3D6',stroke:'#F2A516','stroke-dasharray':'4 3'});
+    el('text',{x:168,y:123,'text-anchor':'middle','font-size':8,'font-weight':700,fill:'#B87500'},'Event');el('text',{x:168,y:133,'text-anchor':'middle','font-size':8,fill:'#B87500'},'crowded')}
+  const hlId=(!S.fac&&onLevel)?ri.sh.id:null;
+  SHOPS.filter(s=>s.lvl===L).forEach(s=>{const g=SLOTS[s.slot],hl=s.id===hlId;
+    el('rect',{x:g.x,y:g.y,width:g.w,height:g.h,rx:5,fill:hl?'#BFD6F5':'#D2DDEA',stroke:hl?'#2E6BDB':'none','stroke-width':1.5});
+    el('text',{x:g.x+g.w/2,y:g.y+g.h/2+4,'text-anchor':'middle','font-size':10,'font-weight':hl?800:500,fill:'#33424F'},s.name.length>16?s.name.slice(0,15)+'…':s.name)});
+  Object.entries(FAC).forEach(([k,v])=>{const on=S.fac===k;el('rect',{x:146,y:v.y-8,width:44,height:16,rx:5,fill:on?'#2E6BDB':'#fff',stroke:on?'#2E6BDB':'#C4D0DC'});el('text',{x:168,y:v.y+3.5,'text-anchor':'middle','font-size':8.5,'font-weight':700,fill:on?'#fff':'#59646E'},v.tag)});
+  [[16,106],[16,128]].forEach(([x,y],i)=>{el('rect',{x,y,width:38,height:18,rx:5,fill:'#1E1E1C'});el('text',{x:x+19,y:y+12.5,'text-anchor':'middle','font-size':8.5,'font-weight':700,fill:'#fff'},i?'Lift 4':'Lift 3')});
+  el('text',{x:16,y:240,'font-size':9,fill:'#59646E'},LEVELS[L]);
+  dotEls=null;
+  if(onLevel){
+    const d='M'+ri.pts.map(p=>p.join(' ')).join(' L');
+    const base={d,fill:'none','stroke-linecap':'round','stroke-linejoin':'round'};
+    el('path',{...base,stroke:'#fff','stroke-width':10});
+    const p=el('path',{...base,stroke:'#2E6BDB','stroke-width':5,class:'route',style:`--L:${Math.ceil(ri.len)}`});
+    const a=ri.pts[0],z=ri.pts[ri.pts.length-1];
+    pinShape(el,a[0],a[1]-2,'#68A637',.9);
+    pinShape(el,z[0],z[1]+2,'#D5165B',1);
+    const pos=S.walk?pointAt(ri,S.walk.p):a;
+    const h=el('circle',{cx:pos[0],cy:pos[1],r:12,fill:'rgba(46,107,219,.22)'}),c=el('circle',{cx:pos[0],cy:pos[1],r:6.5,fill:'#2E6BDB',stroke:'#fff','stroke-width':2.5});
+    dotEls={h,c,ri};
+  }
+}
+function pointAt(ri,p){const t=ri.len*p;for(let i=1;i<ri.cum.length;i++){if(t<=ri.cum[i]){const k=(t-ri.cum[i-1])/(ri.cum[i]-ri.cum[i-1]||1);return[ri.pts[i-1][0]+(ri.pts[i][0]-ri.pts[i-1][0])*k,ri.pts[i-1][1]+(ri.pts[i][1]-ri.pts[i-1][1])*k]}}return ri.pts[ri.pts.length-1]}
+function startWalk(){
+  const ri=routeInfo();const dur=Math.min(8000,3500+ri.m*18),t0=performance.now();
+  S.walk={p:0,run:true,done:false};const my=S.walk;
+  $('#walkBtn').textContent='Walking…';$('#walkBtn').disabled=true;
+  (function f(now){
+    if(S.walk!==my||S.screen!==3)return;
+    const k=Math.min(1,(now-t0)/dur);my.p=k;
+    if(dotEls){const pt=pointAt(ri,k);['h','c'].forEach(n=>{dotEls[n].setAttribute('cx',pt[0]);dotEls[n].setAttribute('cy',pt[1])})}
+    const left=Math.max(0,Math.round(ri.m*(1-k)));const e=$('#etaT');if(e)e.textContent=k<1?`${left} m · ${Math.max(1,Math.ceil(left/WALK_M_PER_MIN))} min`:'You’ve arrived';
+    if(k<1)requestAnimationFrame(f);else{my.run=false;my.done=true;toast(S.fac?'You’ve arrived at the '+FAC[S.fac].name.toLowerCase():ri.car?'You’re back at your car':'You’ve arrived at '+ri.sh.name);r3()}
+  })(t0);
+}
+
+/* ---------- 4. my car ---------- */
+function r4(){
+  const p=S.parked;
+  if(!p){$('#s4').innerHTML=`<div class="pad"><h1>My Car</h1><div class="card none"><b>No car saved yet</b><p>Pick a bay on the Parking tab and tap “I’ve parked”. MallMate then remembers your level, zone and pillar for you.</p></div></div><div class="btnrow"><button class="cta" data-act="toparking">Find parking</button></div>`;return}
+  const e=elapsedMin(),fe=feeFor(e),paid=S.paid;
+  const state=paid?'paid':fe.toNext<=15?'warn':'ok';
+  const msg=paid?`<b>Paid ${rm(paid.amt)} · exit gate ready</b>The gate reads plate ${p.plate} and opens. Please leave within 15 minutes.`:state==='warn'?`<b>Rate goes up in ${fe.toNext} minute${fe.toNext>1?'s':''}</b>At ${fe.h} hr the fee changes to ${rm(fe.next)}. Pay now to lock in ${rm(fe.fee)}.`:`<b>Next rate change in ${durTxt(fe.toNext)}</b>We remind you 15 minutes before. The fee then rises from ${rm(fe.fee)} to ${rm(fe.next)}.`;
+  const warnIcon=state==='warn'?'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#B87500" stroke-width="2.2" stroke-linecap="round"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.1"/></svg>':state==='paid'?'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2C8A3A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>':'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2E6BDB" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+  $('#s4').innerHTML=`<div class="pad"><h1>My Car</h1>
+    <div class="carcard" style="margin-top:10px"><div class="lbl">Saved automatically at ${p.clock}</div><div class="loc">${p.floor} · ${p.zone} · Pillar ${p.pillar}</div><div class="row"><span class="pill">Bay ${p.label}</span><span class="pill">${p.lobby}</span><span class="pill">${p.plate}</span></div></div>
+    <div class="card fee"><div class="t"><div class="dur">Parked for<b id="durT">${durTxt(e)}</b></div><div style="text-align:right" class="dur">${paid?'Paid':'Fee so far'}<div class="amt" id="feeT">${rm(paid?paid.amt:fe.fee)}</div></div></div>
+      <div class="bar"><div id="barT" style="width:${Math.min(100,e/180*100)}%"></div></div><div class="tiers"><span>0</span><span>1 hr · RM1.00</span><span>2 hr · RM3.00</span><span>3 hr · RM5.00</span></div></div>
+    <div class="warn ${state==='warn'?'':state}" id="msgT">${warnIcon}<div>${msg}</div></div>
+    <div class="card auto"><div>Auto-pay at exit<em>DuitNow</em><small>${S.auto?'Charged when the gate reads your plate':'Off. Pay here or at the exit.'}</small></div><button class="sw ${S.auto?'on':''}" style="margin-left:auto" data-act="auto" aria-label="Auto-pay at exit" aria-pressed="${S.auto}"></button></div>
+    ${paid?'':`<div class="demo">Demo time<button data-act="skip" data-m="15">+15 min</button><button data-act="skip" data-m="30">+30 min</button><button data-act="skip" data-m="60">+1 hr</button></div>`}
+  </div>
+  <div class="btnrow"><button class="cta" data-act="pay" ${paid?'disabled':''}>${paid?'Paid ✓':'Pay Parking Now · '+rm(fe.fee)}</button><button class="cta alt" data-act="tocar">Navigate Back to Car</button></div>`;
+}
+function tick(){ if(S.screen!==4||!S.parked||S.paid)return;
+  const e=elapsedMin(),fe=feeFor(e),a=$('#durT'),b=$('#feeT'),c=$('#barT');if(!a)return;
+  if(a.textContent!==durTxt(e)){a.textContent=durTxt(e);b.textContent=rm(fe.fee);c.style.width=Math.min(100,e/180*100)+'%';r4()}}
+setInterval(tick,1000);
+function paySheet(){
+  const e=elapsedMin(),fe=feeFor(e);
+  openSheet(`<h2>Pay parking</h2><div class="receipt"><div><span>Car</span><span>${S.parked.plate}</span></div><div><span>Parked for</span><span>${durTxt(e)}</span></div><div><span>Level</span><span>${S.parked.floor} · Pillar ${S.parked.pillar}</span></div><div><span>Pay with</span><span>DuitNow</span></div><div><b>Total</b><b>${rm(fe.fee)}</b></div></div><button class="cta" style="margin:6px 0 0;width:100%" data-act="confirmpay">Confirm and pay ${rm(fe.fee)}</button><button class="cta alt" style="margin:8px 0 0;width:100%;box-shadow:none;border:1.5px solid var(--line)" data-act="close">Not now</button>`);
+}
+
+/* ---------- events ---------- */
+document.querySelector('.nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b){if(+b.dataset.go===3&&!S.fac)S.lvl=curShop().lvl;go(+b.dataset.go)}});
+$('#app').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+  if(a==='reset'){S=fresh();closeSheet();go(1);toast('Demo reset');return}
+  if(a==='mall'){openSheet(`<h2>Choose a mall</h2><div class="list"><button class="item" data-act="close">Sunway Pyramid<span class="r">Selected</span></button><button class="item" disabled>Mid Valley Megamall<span class="r">Coming soon</span></button><button class="item" disabled>1 Utama<span class="r">Coming soon</span></button><button class="item" disabled>Pavilion Kuala Lumpur<span class="r">Coming soon</span></button></div>`);return}
+  if(a==='close'){closeSheet();return}
+  if(a==='add'){addSheet();return}
+  if(a==='pick'){if(S.stops.length<5&&!S.stops.includes(b.dataset.id)){S.stops.push(b.dataset.id);S.zone=null;toast('Added '+shopById(b.dataset.id).name)}closeSheet();r1();return}
+  if(a==='rmstop'){S.stops.splice(+b.dataset.i,1);S.zone=null;S.tgt=0;r1();return}
+  if(a==='zone'){S.zone=b.dataset.id;r1();return}
+  if(a==='find'){S.floor=S.zone;S.bay=null;go(2);return}
+  if(a==='floor'){S.floor=b.dataset.f;S.bay=null;r2();return}
+  if(a==='bestbay'){S.bay=null;r2();return}
+  if(a==='parked'){const bi=bayInfo(S.bay.idx);S.parked={floor:S.floor,zone:ZNAME[S.floor],pillar:bi.pillar,label:bi.label,lobby:LOBBY[S.floor],plate:'WXX 1234',t:Date.now(),clock:clock(new Date())};S.offset=0;S.paid=null;S.mode='shop';S.tgt=0;S.fac=null;S.walk=null;S.lvl=curShop().lvl;toast('Car location saved');go(3);return}
+  if(a==='lvl'){S.lvl=b.dataset.l;S.walk=null;r3();return}
+  if(a==='prev'||a==='next'){S.tgt+=a==='next'?1:-1;S.fac=null;S.walk=null;S.lvl=curShop().lvl;r3();return}
+  if(a==='fac'){S.fac=S.fac===b.dataset.k?null:b.dataset.k;S.walk=null;r3();return}
+  if(a==='clearfac'){S.fac=null;S.walk=null;S.lvl=curShop().lvl;r3();return}
+  if(a==='lift'){S.lift=!S.lift;S.walk=null;r3();toast(S.lift?'Lift-only route on: no stairs or escalators':'Lift-only route off');return}
+  if(a==='walk'){startWalk();return}
+  if(a==='done'){
+    if(S.mode==='car'){S.mode='shop';toast('Welcome back. Drive safe!');go(4);return}
+    if(!S.fac&&S.stops.length>1&&S.tgt<S.stops.length-1){S.tgt++;S.walk=null;S.lvl=curShop().lvl;r3();return}
+    S.fac=null;go(4);return}
+  if(a==='toparking'){go(2);return}
+  if(a==='auto'){S.auto=!S.auto;r4();return}
+  if(a==='skip'){S.offset+=(+b.dataset.m)*60000;r4();return}
+  if(a==='pay'){paySheet();return}
+  if(a==='confirmpay'){
+    const e2=elapsedMin(),fe=feeFor(e2);b.disabled=true;b.textContent='Processing…';
+    setTimeout(()=>{S.paid={amt:fe.fee,at:Date.now()+0};S.paid.at=S.parked.t-S.offset+e2*60000;
+      $('#sheet').innerHTML=`<div class="grab"></div><div class="center"><div class="tick"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#2C8A3A" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></div><h2>Payment successful</h2><p class="sub">${rm(fe.fee)} paid with DuitNow. Ref MM-${Math.floor(100000+Math.random()*899999)}</p></div><div class="receipt"><div><span>Exit gate</span><span>Opens for ${S.parked.plate}</span></div><div><span>Leave within</span><span>15 minutes</span></div></div><button class="cta" style="margin:6px 0 0;width:100%" data-act="close">Done</button>`;
+      r4()},900);return}
+  if(a==='tocar'){
+    S.mode='car';S.fac=null;S.walk=null;S.lvl=curShop().lvl;go(3);return}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+go(1);
+})();
+</script>
+</body></html>
